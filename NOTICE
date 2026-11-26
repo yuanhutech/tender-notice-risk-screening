@@ -1,0 +1,9 @@
+Copyright 2026 杭州源乎科技有限公司 (Hangzhou Yuanhu Technology Co., Ltd.)
+
+招标公告风险筛查（tender-notice-risk-screening）
+
+本项目包含杭州源乎科技有限公司独立开发的提示词（SKILL.md）、报告模板（references/template.html）、判定规则与法条清单（references/ 下各文件）及配套脚本（scripts/ 下各文件）。
+
+本项目依据 Apache License 2.0 授权，许可证全文见 LICENSE。许可证仅授予著作权层面的权利；名称、字号与图形标识不在授权范围内。
+
+报告由使用者自行运行本项目生成，AIGC 标识主体由使用者自填；杭州源乎科技有限公司不对任何第三方生成的报告内容承担责任。
