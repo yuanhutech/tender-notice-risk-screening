@@ -1,4 +1,4 @@
-# Tender Notice Risk Screening (tender-notice-risk-screening)
+# Tender Notice Analysis Assistant (tender-notice-risk-screening)
 
 **English** ｜ [简体中文](README.md)
 

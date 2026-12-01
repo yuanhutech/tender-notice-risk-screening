@@ -1,4 +1,4 @@
-# 招标公告风险筛查（tender-notice-risk-screening）
+# 招标公告分析小助手（tender-notice-risk-screening）
 
 **简体中文** ｜ [English](README_EN.md)
 
