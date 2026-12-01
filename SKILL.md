@@ -2,8 +2,8 @@
 name: tender-notice-risk-screening
 display_name: 招标公告分析小助手
 display_name_en: Tender Notice Analysis Assistant
-description_zh: "给一份招标公告链接或公告文件，帮你快速看清资格条件、废标条款、评分办法、合同付款要求和时间节点有没有坑，输出一份分级风险报告（网页版、可打印、可转 PDF）。投标前自查、招标人查漏项都能用；说「这份公告有什么坑」「这个条件合理吗」也行。分析范围限于公告正文，结论供你参考。"
-description_en: "Give it a tender notice link or file and it quickly shows the risks in qualification requirements, rejection clauses, scoring rules, contract terms and deadlines, as a graded report you can print or save as PDF. Use it before bidding to spot notice risks, or as a purchaser to check for missing information — 'what are the pitfalls in this notice' works too. It analyzes the notice text only, and the findings are for your reference."
+description_zh: "给一份招标公告链接或公告文件，帮你快速看清资格条件、废标条款、评分办法、合同付款要求和时间节点有没有坑，输出一份分级风险报告（网页版、可打印、可转 PDF）。投标人可以说「这份公告投标前有哪些坑」，招标人可以说「帮我检查公告有没有漏项」。分析范围限于公告正文，结论供你参考。"
+description_en: "Give it a tender notice link or file and it quickly shows the risks in qualification requirements, rejection clauses, scoring rules, contract terms and deadlines, as a graded report you can print or save as PDF. Bidders can ask 'what are the pitfalls before I bid on this notice', and purchasers can ask 'check this notice for missing items'. It analyzes the notice text only, and the findings are for your reference."
 description: 招标公告分析小助手 / Tender Notice Analysis Assistant。面向招标公告、采购公告、磋商/谈判/询价公告、投标邀请或采购结果公示的公告级风险筛查。用户给出公告链接或公告 PDF/Word 原件，需要一份客观中立的公告风险筛查或公告合规检测报告时使用，例如「帮我看看这份招标公告里说了什么」「这个采购公告的资格条件合理吗」「帮我自查一下公告有没有漏项」。只做公告/公示层级分析，只读公告正文、不读随附的招标文件；公告页附有章节化完整文件（评分办法、★条款、需求书、合同草案等）时不纳入分析，并在交付说明中仅作中性边界说明（完整招标文件的条款级分析不在本工具范围内，不写版本名、网址或邮箱）。公告链接取文本后先做公告页校验，仅当页面确非招标公告/公示页（首页、列表、搜索、登录、错误页等无任何公告正文）才拦截请用户改提供详情页链接；页面文本检测不到正文但存在可下载附件、内嵌 PDF 或其他文件内容时，先按其文件实际内容复核再判定，不得直接视为公告无正文而拦截。双视角（投标人、招标人），成文前必须先询问使用者身份确认视角，不得默认任何视角，不得仅凭材料内容推断身份代替询问。输出第三人称、客观中立、A4 可打印 HTML 报告（按需渲染 PDF），文本未披露内容一律标「需提供完整文件核实」，不臆测、不补全。形式与阶段由工具自识别，封面大标题强制为真实项目名称。公告链接取文本时，仅当页面正文缺失才取承载公告正文的附件（含 onclick 下载入口类，非只 a href 直链）用于复核公告要素，随附的招标文件一律不取用。
 agent_created: true
 version: 1.3.1-opencode
