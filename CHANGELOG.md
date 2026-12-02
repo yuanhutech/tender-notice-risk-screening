@@ -2,22 +2,12 @@
 
 本文件记录本开源项目的版本变化，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-[Unreleased]: https://github.com/yuanhu-tech/tender-notice-risk-screening/compare/v1.3.1-opencode...HEAD
-[v1.3.1-opencode]: https://github.com/yuanhu-tech/tender-notice-risk-screening/releases/tag/v1.3.1-opencode
+[Unreleased]: https://github.com/yuanhutech/tender-notice-risk-screening/compare/v1.3.1-opencode...HEAD
+[v1.3.1-opencode]: https://github.com/yuanhutech/tender-notice-risk-screening/releases/tag/v1.3.1-opencode
 
 ## [Unreleased]
 
-### Changed
-
-- 两份 README 的安装小节补齐环境要求（运行时、Python 依赖、系统依赖及各自缺失时的影响），并将使用三步限定为使用者侧动作。
-- 两份 README 新增「脚本与参数」小节，逐脚本列明用途、参数、示例与默认值；补「示例」「常见问题与故障排查」「安全」「维护者」小节、徽章与目录、项目状态声明与环境变量表。
-- 统一 AIGC 提供者口径：宿主应传 `--provider`，未传标注「未指定宿主工具」，使用者可手工指定；明确 `AIGC_PROVIDER` / `AIGC_CREATOR` 优先级；`NOTICE` 与两份 README 同步该口径。
-- 收紧免责口径：中文统一为「不构成法律、商务或投资意见，不构成投标决策建议，亦不构成任何担保」，英文统一为对应英文表述；README、免责声明、使用须知、样例页脚一致。
-- 删除模板、样例与自检脚本中整套商业分类语义色与相关表述，仅保留风险等级、判定词与性质语义；`SKILL.md` 指令层的商业取舍表述改为风险判断与风险定档。
-- README 承接小节名与 SKILL.md 统一为「公告筛查之后：完整招标文件怎么办」；修正排他分档、法源施行日、复核周期分布、logo 字形数量、自检项数量、预处理格式等事实表述，并补七种采购形式专属核查点与多视角实验性声明。
-- 样例正文去除参与倾向表述；logo 字形数量改为 13 并删除写死字节数；logo 校验的历史表述弱化为「提示而非不合格判定」。
-
-## [v1.3.1-opencode] - 2026-11-26
+## [v1.3.1-opencode] - 2026-12-02
 
 首个独立开源版本：公告层级筛查能力从内部工作区完整切割为自包含仓库，规则、模板、法条库与脚本全部可读可改。
 
@@ -36,6 +26,8 @@
 - 明确「不代写标书」边界：中英文 README、`references/terms.md` 与 `SKILL.md` 一致声明不代写标书、不生成投标文件、不编制技术方案或商务应答、不提供投标代理或投标咨询服务；报告正文不出现「标书」「代写」等字样。
 - LICENSE 末尾与 NOTICE 首行新增中英双语版权署名（Copyright 2026 杭州源乎科技有限公司 (Hangzhou Yuanhu Technology Co., Ltd.)）；README 中英文许可段使用同一署名，许可证正文未改动。
 - README 新增「自定义品牌（Fork 后必读）」「法条时效机制」「公告筛查之后：完整招标文件怎么办」三节。
+- `SKILL.md` frontmatter 新增技能市场展示字段：`display_name`、`display_name_en`、`description_zh`、`description_en`、`examples_zh`、`examples_en`，`name` 改为 kebab-case `tender-notice-risk-screening`，兼容 opencode 原生解析与市场上架校验。
+- 中文展示名定为「招标公告分析小助手」（英文名 Tender Notice Analysis Assistant），`SKILL.md` 正文大标题与两份 README 标题同步。
 
 ### Changed
 
@@ -48,6 +40,15 @@
 - 免责声明与使用须知改为开源口径：AIGC 内容责任由使用者承担，维护方仅对代码与技术文档的技术实现负责；AIGC 标识主体由实际运行本 skill 的宿主工具署名，公司不作为生成内容的 AIGC 提供者或创作者出现。
 - 使用须知删除跨版本话术与转介表述，仅保留「公告层级分析不覆盖完整招标文件的条款级审查」的事实描述。
 - README 补充「如中英文版本存在歧义，以中文版本为准」；英文版末尾加对应条款（the Chinese version shall prevail）。
+- 两份 README 的安装小节补齐环境要求（运行时、Python 依赖、系统依赖及各自缺失时的影响），并将使用三步限定为使用者侧动作。
+- 两份 README 新增「脚本与参数」小节，逐脚本列明用途、参数、示例与默认值；补「示例」「常见问题与故障排查」「安全」「维护者」小节、徽章与目录、项目状态声明与环境变量表。
+- 统一 AIGC 提供者口径：宿主应传 `--provider`，未传标注「未指定宿主工具」，使用者可手工指定；明确 `AIGC_PROVIDER` / `AIGC_CREATOR` 优先级；`NOTICE` 与两份 README 同步该口径。
+- 收紧免责口径：中文统一为「不构成法律、商务或投资意见，不构成投标决策建议，亦不构成任何担保」，英文统一为对应英文表述；README、免责声明、使用须知、样例页脚一致。
+- 删除模板、样例与自检脚本中整套商业分类语义色与相关表述，仅保留风险等级、判定词与性质语义；`SKILL.md` 指令层的商业取舍表述改为风险判断与风险定档。
+- README 承接小节名与 SKILL.md 统一为「公告筛查之后：完整招标文件怎么办」；修正排他分档、法源施行日、复核周期分布、logo 字形数量、自检项数量、预处理格式等事实表述，并补七种采购形式专属核查点与多视角实验性声明。
+- 样例正文去除参与倾向表述；logo 字形数量改为 13 并删除写死字节数；logo 校验的历史表述弱化为「提示而非不合格判定」。
+- 技能市场简介改为大白话定位：给公告链接/原文/PDF/Word，输出带结论的解读报告；采购方与供应商按各自视角针对性分析；明确只做公告层级、不代写标书文件、仅做公告修改建议与应标策略分析，出品方源乎科技。
+- 简介结尾措辞改为「分析范围限于公告正文，结论供你参考」，去掉「不替你决定投不投」；完整简介开头加入中英文名。
 
 ### Removed
 
