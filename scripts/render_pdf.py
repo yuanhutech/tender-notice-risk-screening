@@ -26,7 +26,7 @@ render_pdf.py — 招标公告风险筛查报告 HTML→PDF 跨平台渲染器�
 用法:
   python render_pdf.py <input.html> [output.pdf] [--provider 提供者] [--creator 工具名]
   （--provider / --creator 透传给 add_aigc_meta.py；provider 为自由文本，填实际运行本 skill
-   的宿主工具名称，未传入时兜底「未指定宿主工具」；creator 默认为项目名「招标公告风险筛查 v1.3.1-opencode」）
+   的宿主工具名称，未传入时兜底「未指定宿主工具」；creator 默认为项目名「招标公告风险筛查 v1.3.2-opencode」）
 
 各平台首次准备（按需）:
   必装:   pip install pypdf reportlab
@@ -279,6 +279,20 @@ def verify_pdf(path: Path):
     return pages, size
 
 
+def is_usable_pdf(path: Path) -> bool:
+    """判断某后端产物是否为可用 PDF：存在、体积 >0、文件头 %PDF- 且页数 ≥1。"""
+    try:
+        if not path.is_file() or path.stat().st_size <= 0:
+            return False
+        with open(path, "rb") as fh:
+            if fh.read(5) != b"%PDF-":
+                return False
+        pages, _size = verify_pdf(path)
+        return pages >= 1
+    except Exception:
+        return False
+
+
 def check_aigc_marked(path: Path) -> bool:
     """回读产物，确认 AIGC 隐式标识真的落在元数据里（不采信脚本的自述成功）。
 
@@ -323,13 +337,16 @@ INSTALL_HINT = """
 
 def main():
     ap = argparse.ArgumentParser(description="HTML 报告转 PDF（含页码与 AIGC 隐式标识）")
-    ap.add_argument("input", help="输入 HTML")
-    ap.add_argument("output", nargs="?", help="输出 PDF（缺省与输入同名）")
+    ap.add_argument("input", nargs="?", default=None, help="输入 HTML")
+    ap.add_argument("output", nargs="?", default=None, help="输出 PDF（缺省与输入同名）")
     ap.add_argument("--provider", default=None,
                     help="AIGC 内容提供者：实际运行本 skill 的宿主工具名称（自由文本，透传给 add_aigc_meta.py）")
     ap.add_argument("--creator", default=None,
                     help="生成工具名称（透传给 add_aigc_meta.py）")
     args = ap.parse_args()
+    if not args.input:
+        eprint("用法: python render_pdf.py <input.html> [output.pdf] [--provider 提供者] [--creator 工具名]")
+        return 2
     html_path = Path(args.input).resolve()
     if not html_path.is_file():
         eprint(f"输入文件不存在: {html_path}")
@@ -346,27 +363,32 @@ def main():
 
         backends, errors, degraded = [], [], []
 
-        try:
-            render_playwright(tmp_html, tmp_pdf)
-            backends.append("Playwright(Chromium)")
-        except Exception as e:
-            errors.append(f"Playwright: {e}")
-
-        if not tmp_pdf.is_file():
+        def _discard(path: Path) -> None:
             try:
-                render_weasyprint(tmp_html, tmp_pdf)
-                backends.append("WeasyPrint")
-            except Exception as e:
-                errors.append(f"WeasyPrint: {e}")
+                if path.exists():
+                    path.unlink()
+            except OSError:
+                pass
 
-        if not tmp_pdf.is_file():
+        for _label, _err_label, _renderer in (
+            ("Playwright(Chromium)", "Playwright", render_playwright),
+            ("WeasyPrint", "WeasyPrint", render_weasyprint),
+            ("系统浏览器无头 CLI", "浏览器 CLI", render_cli),
+        ):
+            _discard(tmp_pdf)
             try:
-                render_cli(tmp_html, tmp_pdf)
-                backends.append("系统浏览器无头 CLI")
+                _renderer(tmp_html, tmp_pdf)
             except Exception as e:
-                errors.append(f"浏览器 CLI: {e}")
+                errors.append(f"{_err_label}: {e}")
+                _discard(tmp_pdf)
+                continue
+            if is_usable_pdf(tmp_pdf):
+                backends.append(_label)
+                break
+            errors.append(f"{_err_label}: 产物不是可用 PDF")
+            _discard(tmp_pdf)
 
-        if not tmp_pdf.is_file():
+        if not is_usable_pdf(tmp_pdf):
             eprint("PDF 渲染失败：全部后端不可用")
             for e in errors:
                 eprint("  - " + str(e)[:300])
@@ -394,9 +416,9 @@ def main():
         try:
             meta = Path(__file__).resolve().parent / "add_aigc_meta.py"
             cmd = [sys.executable, str(meta), str(tmp_pdf)]
-            if args.provider:
+            if args.provider is not None:
                 cmd += ["--provider", args.provider]
-            if args.creator:
+            if args.creator is not None:
                 cmd += ["--creator", args.creator]
             proc = subprocess.run(cmd,
                                   capture_output=True, text=True, timeout=60,

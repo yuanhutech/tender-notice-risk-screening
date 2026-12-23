@@ -13,7 +13,9 @@
   · 待联网复核：pending_draft 为真，或核验日期缺失 / 已过下次复核日——必须联网核验；
   · 可引用：其余条目。
 
-退出码：0 正常（默认仅告警）；1 --strict 下存在阻塞项或待复核项；2 参数或读取错误。
+退出码：0 正常（默认模式下无阻塞项；仅有待复核项时仍为 0 并告警）；
+        1 默认模式下存在阻塞项，或 --strict 下存在阻塞项 / 待复核项；
+        2 参数或读取错误。
 """
 import argparse
 import json
@@ -41,7 +43,7 @@ def classify(entry, today, default_interval):
     """返回单条清单项的判定结果。"""
     status = str(entry.get("status") or "").strip().upper()
     verified = parse_date(entry.get("verified_at"))
-    repealed = parse_date(entry.get("repealed_date"))
+    repealed_date = str(entry.get("repealed_date") or "").strip()
     try:
         interval = int(entry.get("review_interval_days", default_interval))
     except (TypeError, ValueError):
@@ -51,9 +53,9 @@ def classify(entry, today, default_interval):
     notes = str(entry.get("notes") or "").strip()
 
     reasons = []
-    if entry.get("repealed_date") or repealed:
+    if repealed_date:
         bucket = "block"
-        reasons.append(f"已废止（{entry.get('repealed_date')}），不得作为依据")
+        reasons.append(f"已废止（{repealed_date}），不得作为依据")
         if notes:
             reasons.append(notes)
     elif status != OK_STATUS:
@@ -165,8 +167,13 @@ def main():
     else:
         print_text(path, raw, items, today)
 
-    if args.strict and (counts["block"] or counts["review"]):
+    if counts["block"]:
         return 1
+    if counts["review"]:
+        if args.strict:
+            return 1
+        print(f"[warn] 存在 {counts['review']} 条待联网复核项（默认模式返回 0；--strict 下非零退出）",
+              file=sys.stderr)
     return 0
 
 

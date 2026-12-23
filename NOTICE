@@ -1,6 +1,6 @@
 Copyright 2026 杭州源乎科技有限公司 (Hangzhou Yuanhu Technology Co., Ltd.)
 
-招标公告风险筛查（tender-notice-risk-screening）
+源招采招标公告分析小助手（tender-notice-risk-screening）
 
 本项目包含杭州源乎科技有限公司独立开发的提示词（SKILL.md）、报告模板（references/template.html）、判定规则与法条清单（references/ 下各文件）及配套脚本（scripts/ 下各文件）。
 

@@ -13,14 +13,17 @@ Step1 在分析前调用，弥补「无文本层材料（扫描件 / 图片）�
   - Excel    ：xlsx / xls → 按工作表逐行结构化文本（openpyxl / pandas）
   - CSV      ：按行结构化文本
   - Word     ：docx → 段落 + 表格文本（python-docx）；doc 标注需转换
-  - 文本      ：txt / md / json / html（去标签）直接读
+  - 文本      ：txt / md / json / html / htm（去标签）直接读
 
 OCR 依赖（pytesseract / paddleocr）做**可用性探测**，缺失时优雅降级：
   打印「需 OCR」提示并跳过，绝不阻断整体分析流程。
 
-依赖：
-  必装：pandas、openpyxl（沙箱已预装）
-  可选：pytesseract + 系统 tesseract、paddleocr、python-docx、pdfplumber/pypdf
+依赖（均为可选，缺库时软降级，不阻断整体流程）：
+  表格：openpyxl（首选）/ pandas（CSV 与 Excel 兜底）
+  PDF：pypdf，或系统 pdftotext
+  Word：python-docx（docx）；.doc 另需 LibreOffice 或 pywin32，olefile 可做文本流兜底
+  OCR：pytesseract + 系统 tesseract、paddleocr
+  HTML：bs4（缺失时回退正则去标签）
 
 用法：
   python preprocess.py <file1> [file2 ...] [-o out.txt]
@@ -127,7 +130,7 @@ OLDER_DOC_EXT = {".doc"}
 XLS_EXT = {".xlsx", ".xls"}
 CSV_EXT = {".csv"}
 PDF_EXT = {".pdf"}
-TXT_EXT = {".txt", ".md", ".json", ".text"}
+TXT_EXT = {".txt", ".md", ".json", ".text", ".html", ".htm"}
 
 
 def _marker(name: str) -> str:
@@ -270,47 +273,55 @@ def parse_docx(path: Path) -> str:
         return f"（docx 解析失败：{e}）"
 
 
-def _convert_old_doc(path: Path):
-    """把 .doc(Word 97-2003, OLE2) 转成临时 .docx，返回路径或 None。
+def _convert_old_doc(path: Path) -> str:
+    """把 .doc(Word 97-2003, OLE2) 转成临时 .docx 并解析，返回文本；失败返回空串。
 
-    依次尝试：LibreOffice → Windows Word COM。任一成功即返回。
+    依次尝试：LibreOffice → Windows Word COM。任一成功即返回；临时目录在 finally 中清理。
     """
     import shutil
     import tempfile
 
     tmpdir = Path(tempfile.mkdtemp(prefix="prep_doc_"))
-    # 1) LibreOffice
-    for exe in ("soffice", "libreoffice"):
-        if shutil.which(exe):
+    try:
+        out = None
+        # 1) LibreOffice
+        for exe in ("soffice", "libreoffice"):
+            if shutil.which(exe):
+                try:
+                    subprocess.run(
+                        [exe, "--headless", "--convert-to", "docx",
+                         "--outdir", str(tmpdir), str(path)],
+                        capture_output=True, timeout=180, check=False)
+                    cand = tmpdir / (path.stem + ".docx")
+                    if cand.exists() and cand.stat().st_size > 1024:
+                        out = cand
+                        break
+                except Exception:
+                    pass
+        # 2) Windows Word COM
+        if out is None and sys.platform == "win32":
             try:
-                subprocess.run(
-                    [exe, "--headless", "--convert-to", "docx",
-                     "--outdir", str(tmpdir), str(path)],
-                    capture_output=True, timeout=180, check=False)
-                out = tmpdir / (path.stem + ".docx")
-                if out.exists() and out.stat().st_size > 1024:
-                    return out
+                import win32com.client as win32  # type: ignore
+                cand = tmpdir / (path.stem + ".docx")
+                app = win32.DispatchEx("Word.Application")
+                app.Visible = False
+                try:
+                    d = app.Documents.Open(str(path.resolve()), ReadOnly=True,
+                                           AddToRecentFiles=False)
+                    d.SaveAs2(str(cand), FileFormat=16)   # 16 = wdFormatDocumentDefault(.docx)
+                    d.Close(False)
+                finally:
+                    app.Quit()
+                if cand.exists() and cand.stat().st_size > 1024:
+                    out = cand
             except Exception:
                 pass
-    # 2) Windows Word COM
-    if sys.platform == "win32":
-        try:
-            import win32com.client as win32  # type: ignore
-            out = tmpdir / (path.stem + ".docx")
-            app = win32.DispatchEx("Word.Application")
-            app.Visible = False
-            try:
-                d = app.Documents.Open(str(path.resolve()), ReadOnly=True,
-                                       AddToRecentFiles=False)
-                d.SaveAs2(str(out), FileFormat=16)   # 16 = wdFormatDocumentDefault(.docx)
-                d.Close(False)
-            finally:
-                app.Quit()
-            if out.exists() and out.stat().st_size > 1024:
-                return out
-        except Exception:
-            pass
-    return None
+        if out is None:
+            return ""
+        txt = parse_docx(out)
+        return txt if txt and not txt.startswith("（docx ") else ""
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def _ole_doc_text(path: Path) -> str:
@@ -345,13 +356,7 @@ def parse_old_doc(path: Path) -> str:
     """.doc（Word 97-2003）解析：转换优先，文本流粗提取兜底。"""
     converted = _convert_old_doc(path)
     if converted:
-        txt = parse_docx(converted)
-        try:
-            converted.unlink(missing_ok=True)
-        except Exception:
-            pass
-        if txt and not txt.startswith("（docx "):
-            return txt
+        return converted
     rough = _ole_doc_text(path)
     if rough:
         return rough

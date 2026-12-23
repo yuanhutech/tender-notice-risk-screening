@@ -23,7 +23,7 @@ AIGC 标识主体（provider）为自由文本：填实际运行本 skill 的宿
   1) 命令行 --provider
   2) 环境变量 AIGC_PROVIDER
   3) 兜底「未指定宿主工具」（未传入时）
-creator 优先级：--creator > 环境变量 AIGC_CREATOR > 默认「招标公告风险筛查 v1.3.1-opencode」。
+creator 优先级：--creator > 环境变量 AIGC_CREATOR > 默认「招标公告风险筛查 v1.3.2-opencode」。
 任何时候不得默认写公司名。
 """
 import os
@@ -36,7 +36,7 @@ from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 
 DEFAULT_PROVIDER = "未指定宿主工具"  # 兜底值：未传入 provider 时写入，不得默认写公司名
-DEFAULT_CREATOR = "招标公告风险筛查 v1.3.1-opencode"
+DEFAULT_CREATOR = "招标公告风险筛查 v1.3.2-opencode"
 ENV_PROVIDER = "AIGC_PROVIDER"
 ENV_CREATOR = "AIGC_CREATOR"
 DEFAULT_TITLE = "招标公告风险筛查报告（AI 生成）"
@@ -205,16 +205,16 @@ def add_aigc_metadata(in_path: str, out_path: str,
     return content_id, xmp_ok, marks
 
 
-def main():
+def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description="为 PDF 写入 AIGC 隐式标识（PDF Info 字典 + XMP）")
     ap.add_argument("input", help="输入 PDF")
-    ap.add_argument("output", nargs="?", help="输出 PDF（缺省就地原子替换）")
+    ap.add_argument("output", nargs="?", default=None, help="输出 PDF（缺省就地原子替换）")
     ap.add_argument("--provider", default=None,
                     help="AIGC 内容提供者：实际运行本 skill 的宿主工具名称（自由文本，原样写入；缺省依次取环境变量 AIGC_PROVIDER → 「%s」）" % DEFAULT_PROVIDER)
     ap.add_argument("--creator", default=None,
                     help=f"生成工具名称（缺省取环境变量 AIGC_CREATOR，再缺省「{DEFAULT_CREATOR}」）")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     provider = resolve_provider(args.provider)
     creator = resolve_creator(args.creator)
     in_path = args.input

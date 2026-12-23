@@ -108,6 +108,11 @@ def nchars(x):
     return len(re.sub(r'\s+', '', strip_tags(x)))
 
 
+def norm_law(name):
+    """法名归一化：去空白并移除「中华人民共和国」前缀。"""
+    return re.sub(r'\s+', '', name).replace('中华人民共和国', '')
+
+
 def match_div(text, start):
     """给定 <div ...> 的起始下标，返回配对的 </div> 之后的下标"""
     depth, i = 0, start
@@ -318,6 +323,33 @@ if i1 >= 0:
     _n_red_badge = len(re.findall(r'class="badge', _red))
     chk('结论前置红框内 badge 只出现在定档段（≤1 处）', _n_red_badge <= 1,
         f'实际 {_n_red_badge} 处')
+    # 关键命门标题须独立成行 / 块级，不得与定档段挤在同一行
+    _km = list(re.finditer(r'【[^】]*关键命门[^】]*】', _red))
+    chk('结论前置红框含且仅含 1 处【…关键命门…】标题', len(_km) == 1, f'实际 {len(_km)} 处')
+    if len(_km) == 1:
+        _km_m = _km[0]
+        _pos = _km_m.end()
+        _last_open = _last_close = None
+        for _bo in re.finditer(r'<b\b[^>]*>', _red[:_km_m.start()]):
+            _last_open = _bo
+        for _bc in re.finditer(r'</b>', _red[:_km_m.start()]):
+            _last_close = _bc
+        if _last_open and (_last_close is None or _last_open.end() > _last_close.end()):
+            _after_b = re.search(r'</b>', _red[_km_m.end():])
+            if _after_b:
+                _pos = _km_m.end() + _after_b.end()
+        _rest = _red[_pos:]
+        _skip = re.match(r'(?:\s|<!--.*?-->)*', _rest, re.S)
+        _rest = _rest[_skip.end():] if _skip else _rest
+        _BLK_BOUND = re.compile(
+            r'^(?:<br\b[^>]*>|'
+            r'<(?:p|div|ul|ol|table|h[1-6]|section|blockquote|pre|hr)\b[^>]*>|'
+            r'</(?:p|div|ul|ol|table|h[1-6]|section|blockquote|pre)\s*>)',
+            re.I)
+        _km_ok = bool(_BLK_BOUND.match(_rest))
+        _km_tail = strip_tags(_rest)[:30] if _rest else '（标题后无内容）'
+        chk('结论前置关键命门标题独立成行 / 块级（标题后须换行或块级边界，不得同行接结论）',
+            _km_ok, f'标题后直接出现：{_km_tail}')
 
 # ---------- 内部用语零泄露 ----------
 print('== 内部用语 ==')
@@ -688,13 +720,27 @@ if C['has_exclusive']:
         chk('排他性表：条款摘要 ≤56 字（正文 ≤50 字 + 6 字标点余量）', not _long_sum, str(_long_sum[:3]))
         chk('排他性表：未命中维度摘要不罗列「未要求 A、B、C」', not _list_sum, str(_list_sum[:3]))
         # 法条依据：法源 + 条号 + 原文引文，且只许引库内条文
-        _lp = pathlib.Path(__file__).resolve().parents[1] / 'references' / 'legal-basis.md'
+        # 路径以 --source 指向的 skill 根目录为准，不依赖本脚本所在位置
+        _lp = pathlib.Path(a.source) / 'references' / 'legal-basis.md'
         _CJK = '一二三四五六七八九十百千零两'
         _law_ok = set()
-        if _lp.exists():
-            for _m in re.finditer(r'^###\s*\d+\.\s*《([^》]+)》[^\n]*?第([%s]+)条' % _CJK,
-                                  _lp.read_text(encoding='utf-8'), re.M):
-                _law_ok.add((_m.group(1).replace('中华人民共和国', ''), _m.group(2)))
+        _law_err = ''
+        try:
+            if not _lp.is_file():
+                _law_err = f'未找到白名单文件 {_lp}'
+            else:
+                for _m in re.finditer(
+                        r'^###\s*(?:[A-Z]|\d+)\s*[.．]\s*《([^》]+)》[^\n]*?第([%s]+)条' % _CJK,
+                        _lp.read_text(encoding='utf-8'), re.M):
+                    _law_ok.add((norm_law(_m.group(1)), _m.group(2)))
+                if not _law_ok:
+                    _law_err = '白名单解析为空（正则可能回归）'
+                elif len(_law_ok) < 26:
+                    _law_err = f'白名单仅解析出 {len(_law_ok)} 条，少于 26 条（正则可能回归）'
+        except OSError as _e:
+            _law_err = f'白名单读取失败：{_e}'
+        chk('排他性：法条白名单可加载（references/legal-basis.md ≥26 条）',
+            not _law_err, _law_err)
         _noquote, _nolaw, _offlib, _mix = [], [], [], []
         _MAINLAW = ('政府采购法', '招标投标法', '公平竞争审查规则', '招标投标管理办法')
         for _r in _full:
@@ -708,7 +754,7 @@ if C['has_exclusive']:
             if not _quotes:
                 _noquote.append(_t[:24])
             for _n, _a in _laws:
-                _n2 = _n.replace('中华人民共和国', '')
+                _n2 = norm_law(_n)
                 if _law_ok and (_n2, _a) not in _law_ok:
                     _offlib.append(f'{_n2}第{_a}条')
             _has_main = any(k in _t for k in _MAINLAW)
@@ -905,7 +951,7 @@ hint('审查表按「性质硬→软 / 等级高→低」排序（首行即最�
      not _bad_order, str(_bad_order[:3]))
 
 # 3) 最易忽略标记——表内行尾 .tag 方框 ↔ 表后 .box 黄框，须成对出现
-_tag_marks = re.findall(r'<td[^>]*>((?:(?!</td>).)*?<span class="tag">★ 最易忽略</span>(?:(?!</td>).)*?)</td>', body, re.S)
+_tag_marks = re.findall(r'<td[^>]*>((?:(?!</td>).)*?<span class="tag">★最易忽略</span>(?:(?!</td>).)*?)</td>', body, re.S)
 _easy_box = re.search(r'<div class="box">\s*<b>【最易忽略[^】]*】</b>(?:(?!</div>).)*?</div>', body, re.S)
 # 豁免：本视角确无最易忽略项时，表内无方框、表后无黄框，均属合规（宁缺勿滥）
 if _tag_marks or _easy_box:

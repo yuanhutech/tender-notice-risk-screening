@@ -1,8 +1,8 @@
-# 招标公告分析小助手（tender-notice-risk-screening）
+# 源招采招标公告分析小助手（tender-notice-risk-screening）
 
 **简体中文** ｜ [English](README_EN.md)
 
-![版本 v1.3.1-opencode](https://img.shields.io/badge/version-v1.3.1--opencode-blue) ![许可证 Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+![版本 v1.3.2-opencode](https://img.shields.io/badge/version-v1.3.2--opencode-blue) ![许可证 Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green) ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 
 > **项目状态**：可用——公告层级的风险筛查、单文件 HTML 报告、可选 PDF 与法条时效核验均已实现并通过样例自检；尚未宣称生产就绪，部署前请按环境要求核对依赖并自行验证。
 
@@ -30,7 +30,7 @@
 
 > **本目录可直接作为独立仓库根目录**：资源全部自包含，`git init` 后即可作为独立仓库发布，不依赖任何外部目录或服务。
 
-- 版本：`v1.3.1-opencode`（2026-11-26）
+- 版本：`v1.3.2-opencode`
 - 许可：Apache License 2.0（见 [LICENSE](LICENSE)）
 - 形态：AI Agent Skill（`SKILL.md` + `references/` + `scripts/`），报告模板为自包含单文件
 - 维护方：杭州源乎科技有限公司
@@ -45,9 +45,7 @@
 
 ## 为什么开源
 
-招标公告是公开信息，任何人都可以无成本获取。但拿到公告，和快速看清里面的资格条件、否决项、时间节点、付款验收安排，是两件事。
-
-我们把公告层级的筛查能力开源，是希望公开的信息能被快速用起来：在本地跑一次，就能得到一份结构化报告；不需要购买软件，不需要注册账号，也不需要把公告上传到任何服务器。数据流向取决于你所用的 Agent 宿主：若要求完全离线，请自备可本地运行的模型宿主。
+公告级筛查不是我们的核心商业化项目，因此这部分能力以开源方式公开：公开信息本就该能被低成本用起来，不需要购买软件、不需要注册账号，也不必把公告上传到任何服务器。数据流向取决于你所用的 Agent 宿主：若要求完全离线，请自备可本地运行的模型宿主。
 
 工具不替使用者做判断，也不承诺结论正确。判断权仍然在使用者手里。
 
@@ -75,7 +73,7 @@
 
 ## 公告筛查之后：完整招标文件怎么办
 
-如需更完整的分析能力，可前往 [www.yuanzhaocai.cn](https://www.yuanzhaocai.cn) 在线使用，或联系 [contact@yuanhutech.com](mailto:contact@yuanhutech.com) 安排人工交付。标准版的开源已在计划中，具体时间尚未确定。
+如需对完整招标文件做条款级分析，可使用**源招采招标文件分析小助手（标准版）**：该版本暂不开源，为付费试验性产品，可在 **WorkBuddy** 与 **SkillHub** 应用市场付费获取，或前往 [www.yuanzhaocai.cn](https://www.yuanzhaocai.cn) 在线使用。
 
 提醒：本工具不具备处理涉密信息的资质与能力，请勿上传涉密文件或信息。
 
@@ -132,14 +130,14 @@ python3 scripts/check_legal_status.py --strict --json
 
 `check_report.py` 的 `--source` 用于指定待校验文件、`--strict` 把 ⚠️ 警告升级为失败，适用于 Fork 后自检、CI 门禁与跨目录校验（待检报告不在当前目录时）。
 
-默认值：位置参数 `output` 在 `render_pdf.py` / `add_aigc_meta.py` 省略时由脚本按输入名推导；`--provider` 省略时取 `AIGC_PROVIDER`，再省略则「未指定宿主工具」；`--creator` 省略时取 `AIGC_CREATOR`，再省略则「招标公告风险筛查 v1.3.1-opencode」。
+默认值：位置参数 `output` 在 `render_pdf.py` / `add_aigc_meta.py` 省略时由脚本按输入名推导；`--provider` 省略时取 `AIGC_PROVIDER`，再省略则「未指定宿主工具」；`--creator` 省略时取 `AIGC_CREATOR`，再省略则「招标公告风险筛查 v1.3.2-opencode」。
 
 ### 环境变量
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `AIGC_PROVIDER` | 未设置（兜底「未指定宿主工具」） | AIGC 标识主体，优先级低于 `--provider` |
-| `AIGC_CREATOR` | 未设置（兜底「招标公告风险筛查 v1.3.1-opencode」） | AIGC 创建者，优先级低于 `--creator` |
+| `AIGC_CREATOR` | 未设置（兜底「招标公告风险筛查 v1.3.2-opencode」） | AIGC 创建者，优先级低于 `--creator` |
 
 ## 示例
 
@@ -147,7 +145,7 @@ python3 scripts/check_legal_status.py --strict --json
 
 ## AIGC 隐式标识（宿主工具署名）
 
-本 skill 不限定使用者类型，个人用户与企业用户均可使用。PDF 的 AIGC 标识主体（provider）由宿主通过 `--provider` 传入自身名称：这是自由文本，脚本不预设平台清单，任意非空名称按原值写入，不校验、不映射、不纠正；宿主未传入时标注「未指定宿主工具」，使用者也可自行手工指定。任何时候不会默认填写杭州源乎科技有限公司。provider 取值优先级：`--provider` > 环境变量 `AIGC_PROVIDER` > 兜底「未指定宿主工具」。creator 取值优先级：`--creator` > 环境变量 `AIGC_CREATOR` > 默认「招标公告风险筛查 v1.3.1-opencode」。
+本 skill 不限定使用者类型，个人用户与企业用户均可使用。PDF 的 AIGC 标识主体（provider）由宿主通过 `--provider` 传入自身名称：这是自由文本，脚本不预设平台清单，任意非空名称按原值写入，不校验、不映射、不纠正；宿主未传入时标注「未指定宿主工具」，使用者也可自行手工指定。任何时候不会默认填写杭州源乎科技有限公司。provider 取值优先级：`--provider` > 环境变量 `AIGC_PROVIDER` > 兜底「未指定宿主工具」。creator 取值优先级：`--creator` > 环境变量 `AIGC_CREATOR` > 默认「招标公告风险筛查 v1.3.2-opencode」。
 
 ## 法条时效机制
 
@@ -166,7 +164,7 @@ Fork 后如需换成自己的品牌，按下面顺序替换，改完跑一遍自
 2. `references/template.html`：替换 `{{PB1}}`（默认「源招采 · AI报告」）与 `{{PB2}}` 产品徽章文案。
 3. 页脚「工具维护方」：在 `references/template.html` 中替换为你的主体名称。替换后 `check_report.py` 仍可通过——校验只检查三项字段存在与格式，不绑定具体主体名称。
 4. `SKILL.md` frontmatter：修改 `name` 与 `description`，并同步 README 标题与 CHANGELOG。
-5. `scripts/add_aigc_meta.py`：默认 `--creator` 为 `招标公告风险筛查 v1.3.1-opencode`，可改为你的项目名；`--provider` 为自由文本，按你的运行环境自行传入。
+5. `scripts/add_aigc_meta.py`：默认 `--creator` 为 `招标公告风险筛查 v1.3.2-opencode`，可改为你的项目名；`--provider` 为自由文本，按你的运行环境自行传入。
 6. `samples/sample-report.html` 中的品牌信息同步替换。
 7. 跑 `python3 scripts/check_report.py samples/sample-report.html`，确认零 ❌。
 
@@ -190,7 +188,7 @@ Fork 后如需换成自己的品牌，按下面顺序替换，改完跑一遍自
 │   ├── legal-basis.md          # 法条依据库
 │   ├── legal-manifest.json     # 法源时效清单（25 条）
 │   ├── logo.svg                # 默认品牌 logo（内联至模板）
-│   └── industry/               # 8 份行业判定库
+│   └── industry-*.md           # 8 份行业判定库（拍平存放，满足两级目录限制）
 ├── scripts/
 │   ├── preprocess.py           # 输入预解析（PDF/Word/Excel/图片/CSV/txt/md/json/html；旧版 doc 经 LibreOffice 转换；OCR 缺失时提示并跳过）
 │   ├── check_report.py         # 交付前机器自检
